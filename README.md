@@ -321,6 +321,16 @@ of the message containing **both** elements (recovered signer == device
 address) and does **not** verify against the digest of the shown-only
 message.
 
+Screen captures from Run 1 (Ledger Flex, vulnerable build — the message being
+signed is `Ballot(string title,uint8[] votes)` with `votes = [1, 2]`):
+
+| Screen | Capture |
+|---|---|
+| Review start | ![Review typed message](speculos/evidence/vulnerable/00000.png) |
+| **All displayed fields** — `Contract: Dapp`, `Title: t`, and only `Vote: 1`. The second array element (`2`) is never shown, anywhere in the flow. | ![Only Vote: 1 displayed](speculos/evidence/vulnerable/00001.png) |
+| Confirmation — "Sign typed message?" with **no warning** that anything was hidden | ![Sign prompt, no warning](speculos/evidence/vulnerable/00002.png) |
+| "Message signed" — signature returned over **both** elements | ![Message signed](speculos/evidence/vulnerable/00003.png) |
+
 Run 2 (same flow against a build with `fix.patch` applied): `SIGN` is refused
 with `SWO_REFERENCED_DATA_NOT_FOUND (0x6a88)` before any review — the guard
 fires as designed.

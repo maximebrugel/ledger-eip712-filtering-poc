@@ -3,3 +3,6 @@ _out/
 harness/harness
 harness/harness_asan
 harness/*.dSYM/
+speculos/.venv/
+speculos/_work/
+snapshots-tmp/

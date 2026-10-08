@@ -1,0 +1,5 @@
+ragger
+speculos
+ecdsa
+eth_account
+pytest

@@ -204,6 +204,14 @@ ledger-secure-sdk @ `e77602df`, ethereum-plugin-sdk at the submodule commit
 pinned by app-ethereum). To use your own checkouts instead:
 `APP_ETH=/path/app-ethereum BOLOS_SDK=/path/ledger-secure-sdk ./run.sh`.
 
+Two independent PoCs are provided (same attack, two execution levels):
+
+- **host harness** (this section, `harness/`): the app's C units driven on a
+  workstation, with an independent EIP-712 reference encoder;
+- **on-emulator** (`speculos/`): the real app binary under the Speculos
+  emulator via Ragger, with review screenshots and on-device-verified filter
+  signatures — see §4.5.
+
 ### 4.2 Expected output
 
 `./run.sh` ends with the `VULNERABILITY REPRODUCED` banner. The decisive lines
@@ -295,18 +303,30 @@ personal_sign flows, asset-info providers, and supporting units — see
   label/value pair exactly as the app composed it — evidence point 4.
 - *OS/IO layer* (APDU transport, NVM, `os_*` syscalls).
 
-### 4.5 On-device confirmation
+### 4.5 On-device / emulator confirmation (Speculos + Ragger — done)
 
-The defect is plain C: an uninitialized local feeding a CRC comparison, plus a
-sign gate reading the flag it sets. No SDK syscall, hardware, or rendering
-behavior stands between the bug and the outcome, so device confirmation is a
-formality — but it is cheap: replay the APDU sequence of section 3 against a
-device or Speculos (e.g. by extending the app's existing ragger EIP-712 tests
-with a 2-element array where only the first element gets a filter). Expected:
-the review shows only element `[0]`, and the returned signature verifies against
-the message containing **both** elements. The audit host had no
-Speculos/device available; this step was not executed here and is stated
-plainly.
+The `speculos/` folder contains a second, independent PoC in the exact form
+Ledger's bounty program requires: the pinned app compiled for the Speculos
+emulator (`flex`), driven through Ragger with the APDU sequence of section 3.
+Filter signatures are **genuinely verified on-device** (the build uses
+`CAL_TEST_KEY=1`, Ledger's published test key — only *which* Ledger key signs
+the test filters differs from production; the verification logic runs
+unmodified).
+
+Run 1 (vulnerable build): the review screens — captured in
+`speculos/evidence/vulnerable/` — show `Contract: Dapp`, `Title: t` and a
+single `Vote: 1`, followed by "Sign typed message?" with **no warning**, and
+"Message signed". The returned signature verifies against the EIP-712 digest
+of the message containing **both** elements (recovered signer == device
+address) and does **not** verify against the digest of the shown-only
+message.
+
+Run 2 (same flow against a build with `fix.patch` applied): `SIGN` is refused
+with `SWO_REFERENCED_DATA_NOT_FOUND (0x6a88)` before any review — the guard
+fires as designed.
+
+Reproduce with `cd speculos && ./run.sh` (docker + python3; builds the app,
+runs both variants, collects the screenshots).
 
 ## 5. Suggested fix
 
@@ -348,6 +368,7 @@ seed threaded through an out-param) is what made the bug invisible.
 | `run.sh` | one-command reproduction (and `--patched` fix validation) |
 | `fix.patch` | the one-line fix, applies cleanly with `patch -p1` / `git apply` |
 | `expected-output.txt` | output of a verified vulnerable-mode run, for diffing |
+| `speculos/` | **on-emulator PoC** (Speculos + Ragger): `run.sh`, the test, evidence screenshots — see §4.5 |
 | `harness/harness.c` | the PoC driver + independent reference encoder (test G2 = the attack) |
 | `harness/build.sh` | compiles the real app units; honors `APP_ETH` / `BOLOS_SDK` / `PLUGIN_SDK` |
 | `harness/shim/` | host shims (OS/IO/NVM/nbgl headers, NVM storage) |

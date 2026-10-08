@@ -1,0 +1,5 @@
+_deps/
+_out/
+harness/harness
+harness/harness_asan
+harness/*.dSYM/

@@ -1,0 +1,13 @@
+diff --git a/src/features/sign_message_eip712/ui_logic.c b/src/features/sign_message_eip712/ui_logic.c
+index 461e48a..6127a4c 100644
+--- a/src/features/sign_message_eip712/ui_logic.c
++++ b/src/features/sign_message_eip712/ui_logic.c
+@@ -169,7 +169,7 @@ void ui_712_finalize_field(void) {
+  * without ever being displayed.
+  */
+ void ui_712_check_field_filtering(void) {
+-    uint32_t path_crc;
++    uint32_t path_crc = 0;
+     const s_filter_crc *crc_node;
+ 
+     if (ui_ctx->filtering_mode != EIP712_FILTERING_FULL) {

@@ -1,0 +1,104 @@
+EIP-712 signing-oracle PoC harness (app-ethereum @ 5a489407)
+  PASS: 0 keccak-256 + sha-256/224 vectors
+  0 reference Mail vector: typeHash/domainSep/hashStruct/digest all match
+  PASS: 0 reference encoder (Mail vector)
+A. v0 happy path
+  PASS: A v0 happy path (display == signed)
+B. v0 gates
+  PASS: B v0 gates
+C. v0 mid-review gate matrix
+  C v0 mid-review gate matrix (extraInfo @77):
+    probe GET_PUBLIC_KEY             sw=0x6980 state=6->0 tmpCtx diff=none
+    probe SIGN_PERSONAL              sw=0x6980 state=6->0 tmpCtx diff=none
+    probe SIGN_EIP712 v0             sw=0x6980 state=6->0 tmpCtx diff=none
+    probe STRUCT_DEF (no ctx)        sw=0x6980 state=6->0 tmpCtx diff=none
+    probe STRUCT_IMPL (no ctx)       sw=0x6980 state=0->0 tmpCtx diff=
+      bytes [0..107] modified
+    probe FILTERING (no ctx)         sw=0x6980 state=0->0 tmpCtx diff=
+      bytes [0..107] modified
+    probe PROVIDE_ERC20              sw=0x9000 state=6->6 tmpCtx diff=
+      bytes [77..107] modified
+    probe PROVIDE_NFT                sw=0x9000 state=6->6 tmpCtx diff=
+      bytes [77..107] modified
+    probe GET_CHALLENGE              sw=0x9000 state=6->6 tmpCtx diff=none
+    probe GET_APP_CONFIG             sw=0x9000 state=6->6 tmpCtx diff=none
+  PASS: C v0 mid-review gate matrix
+D. approve-after-clobber
+  D messageHash clobber: m'[0]=c5 kept, m'[1..20]=token.addr, m'[21..24]="USDT", rest 0 (extraInfo @77)
+  D desync shown: signed keccak(0x1901‖d‖m') while review shows m
+  PASS: D1 approve-after-clobber signs different bytes than shown
+  PASS: D2 rejected descriptor kills the pending review
+E. full flow BASIC verbose
+  PASS: E full flow BASIC verbose (display == signed)
+F. BASIC non-verbose + blind gate
+  PASS: F1 BASIC non-verbose wallet (fields + displayHash pairs)
+  PASS: F2 blind-sign gate (verbose=false, dataAllowed=false)
+G. FULL filtering mode
+  PASS: G FULL filtering happy path (labels shown, digest == reference)
+  PASS: G0b struct system locked after ACTIVATE
+  G1: unregistered field hashed but hidden in FULL mode (by design)
+  PASS: G1 unregistered field hidden, digest still commits
+  G2 FINDING: guard vacuous — check-time crc is seed-dependent (0-seed=b44e01d6, garbage-seed=0db3c1ee); uninitialized local at ui_logic.c:172 makes it never match -> hidden element signed
+  PASS: G2 array occurrence without fresh filter (vacuous guard)
+  PASS: G3 filter APDU mid-field rejected + reset
+  PASS: G4 array filter before instantiation rejected
+  PASS: G5 empty array + discarded path, digest == reference
+  PASS: G6 message_info ordering constraints
+    G7 probe G7a STRUCT_DEF         sw=0x6a00 appState=0
+  PASS: G7a STRUCT_DEF
+    G7 probe G7b STRUCT_IMPL FIELD  sw=0x6a80 appState=0
+  PASS: G7b STRUCT_IMPL FIELD
+    G7 probe G7c FILT RAW_FIELD     sw=0x6a80 appState=0
+  PASS: G7c FILT RAW_FIELD
+    G7 probe G7d SIGN replay        sw=0x6980 appState=0
+  PASS: G7d SIGN replay
+  PASS: G8 sign replay while review on screen
+H. full-review gate matrix
+    probe GET_PUBLIC_KEY             sw=0x6980 state=6->0 tmpCtx diff=none
+    probe SIGN_PERSONAL              sw=0x6980 state=6->0 tmpCtx diff=none
+    probe STRUCT_DEF                 sw=0x6a00 state=0->0 tmpCtx diff=
+      bytes [0..107] modified
+    probe FILT RAW_FIELD             sw=0x9000 state=6->6 tmpCtx diff=none
+    probe SIGN replay                sw=0x6980 state=0->0 tmpCtx diff=
+      bytes [0..107] modified
+    probe PROVIDE_ERC20              sw=0x9000 state=6->6 tmpCtx diff=
+      bytes [77..107] modified
+    probe PROVIDE_NFT                sw=0x9000 state=6->6 tmpCtx diff=
+      bytes [77..107] modified
+  PASS: H full-review gate matrix
+  H2: asset descriptor mid final review -> signature commits to clobbered messageHash, review shows original
+  PASS: H2 full-flow approve-after-clobber
+I. randomized hash equivalence
+  PASS: d1 dyn-string[] in custom
+  PASS: d2 bool[][2] in custom
+  PASS: d4 bool[2] fixed
+  PASS: d5 S1[] custom 1-level
+  PASS: d7 S1[] empty custom array
+  PASS: d8 bool[fix1][dyn] nested primitive array
+  PASS: d9 address[dyn][fix1] nested primitive array
+  PASS: d10 bool[dyn][dyn] nested primitive array
+  PASS: d12 raw bytes field
+  PASS: d13 bool[dyn][dyn EMPTY inner] nested
+  PASS: d14 bool[dyn EMPTY outer] nested
+  PASS: d15 S1[] holding 2-level primitive array
+  PASS: d16 bool[dyn][dyn] triple empty inner
+  PASS: d17 bool[dyn][dyn] mixed empty/nonempty
+  PASS: d18 triple empty then following field
+  PASS: d19 double empty then following field
+  PASS: d11 2-deep custom nesting
+  FINDING: nested custom array — app commits to c2afcdb4edfe30c354c1695fda73ad237e29fd0c7181205418f95866debed9a6
+           (spec would be  576ca1781738ce2fead86ab46cd1c0c23869f6956e0fd5549bede6da1f1d03f7)
+  PASS: FINDING nested custom array digest deviates from spec
+  FINDING2 variant [[]]: app commits to bare keccak(word) for the post-empty custom field
+  FINDING2 variant []: app commits to bare keccak(word) for the post-empty custom field
+  PASS: FINDING2 custom field after empty array loses its typeHash
+  I fuzz: 300/300 random schemas/messages — digest == reference every time
+  PASS: I randomized hash equivalence (300)
+  PASS: I randomized hash equivalence (300)
+J. int semantics
+  J int8 0x80 full-width: display="-128" digest==reference
+  J int256 packed 0xFFFFFFFB: display="4294967291" digest==reference
+  J int16 0x8000 full-width: display="-32768" digest==reference
+  J int16 packed 0x80: display="128" digest==reference
+  PASS: J int semantics (display == hash rule)
+ALL TESTS PASSED

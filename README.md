@@ -1,3 +1,35 @@
+> [!IMPORTANT]
+> **Status: Fixed in app-ethereum 1.23.0**
+>
+> Ledger fixed this EIP-712 Full Filtering bypass in
+> [LedgerHQ/app-ethereum 1.23.0](https://github.com/LedgerHQ/app-ethereum/releases/tag/1.23.0)
+> (tag dated 30 Sep 2026; GitHub release published 14 Oct 2026). The 1.23.0
+> changelog entry is: "EIP-712 array elements could bypass display filters, or
+> be signed without being declared". The fix is still present in
+> [1.24.0](https://github.com/LedgerHQ/app-ethereum/releases/tag/1.24.0)
+> (released 19 Nov 2026).
+>
+> Fix commits:
+>
+> - [`610eabe92dde757e07e8455e82433da7eee183a0`](https://github.com/LedgerHQ/app-ethereum/commit/610eabe92dde757e07e8455e82433da7eee183a0)
+>   (14 Sep 2026) initializes `path_crc = 0`.
+> - [`9c63d0cb098c5148a8847a205c3ae1bc5e163f12`](https://github.com/LedgerHQ/app-ethereum/commit/9c63d0cb098c5148a8847a205c3ae1bc5e163f12)
+>   (29 Sep 2026) is a broader rework of the filtering guard, referenced
+>   internally as V-473.
+>
+> Affected versions: 1.22.4 and 1.22.5 (and earlier versions with Full
+> Filtering using this guard) remain vulnerable. Users should update to
+> 1.23.0 or later. On patched versions, an unfiltered second array element
+> causes the app to refuse signing.
+>
+> Both fix commits predate this repository's creation (8 Oct 2026). Ledger's
+> commits and changelog give no external credit, and no Ledger Donjon security
+> bulletin was published, so the issue appears to have been found and fixed
+> independently.
+>
+> The fix was confirmed by source review. This PoC was not re-run against
+> 1.23.0 or 1.24.0 (the harness targets the pre-1.23.0 file layout).
+
 # Ledger Ethereum app — EIP-712 "Full Filtering" signs array elements that were never displayed
 
 | | |
@@ -135,7 +167,7 @@ and the sign-time gate —
 
 The guard is invoked for every finalized field from
 `features/sign_message_eip712/field_hash.c:260`, which is device-independent
-shared code: **all Ledger devices are affected.**
+shared code: **all Ledger devices were affected.**
 
 ## 3. Attack scenario
 
@@ -362,13 +394,16 @@ seed threaded through an out-param) is what made the bug invisible.
 ## 6. Scope notes
 
 - Audited: app-ethereum @ `5a489407c3f6a143bed40aa517edd185a4c1850c` (app
-  v1.22.5). Later commits were not reviewed.
+  v1.22.5). The fix in 1.23.0, still present in 1.24.0, was confirmed
+  afterwards by source review (see the status note); this PoC was not re-run
+  against those versions.
 - The same audit also found two lower-severity EIP-712 hashing deviations
   (nested arrays of custom structs; a custom field immediately after an empty
   array) that make app signatures fail spec verification — correctness issues
   with no consent bypass, reported separately.
-- This report and PoC are provided for Ledger's bug bounty program; please
-  coordinate disclosure per Ledger's 90-day policy.
+- This report and PoC were prepared for Ledger's bug bounty program. Ledger
+  had already shipped the fix before this repository existed; see the status
+  note.
 
 ## 7. Files in this folder
 
